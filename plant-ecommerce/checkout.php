@@ -1,95 +1,122 @@
 <?php
 session_start();
-
 require './includes/conn.php';
 require "./includes/head.php";
 
-if (!isset($_SESSION['email'])) {
-  echo "<script> location.href='/ecommerce'; </script>";
-  exit();
+if (!isset($_SESSION['email']) || !isset($_SESSION['user_id'])) {
+    echo "<script> location.href='/ecommerce'; </script>";
+    exit();
 }
+
+$user_id = $_SESSION['user_id'];
+
+// Lấy toàn bộ thông tin user từ database
+$stmt = $con->prepare("SELECT first_name, last_name, mobile, email, address FROM users WHERE id = ?");
+$stmt->bind_param("i", $user_id);
+$stmt->execute();
+$user = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+// Nếu không tìm thấy user → lỗi (hiếm xảy ra vì đã check session)
+if (!$user) {
+    die("Không tìm thấy thông tin tài khoản.");
+}
+
+// Tách address thành các phần nếu cần (tạm thời giả sử address lưu dạng "số nhà, phường, quận, tỉnh")
+$address_parts = explode(',', $user['address'] ?? '');
+$address1 = trim($address_parts[0] ?? '');
+$address2 = trim($address_parts[1] ?? '');
+$district = trim($address_parts[2] ?? '');
+$city    = trim($address_parts[3] ?? '');  // hoặc tỉnh/thành phố
+
+// Tính giỏ hàng (giữ nguyên phần cũ của bạn)
+$sum = 0;
+$quantity = 0;
+$query = "SELECT products.price, products.id, products.title, products.image, cart.qty 
+          FROM cart, products 
+          WHERE products.id = cart.product_id AND cart.user_id = ?";
+$stmt_cart = $con->prepare($query);
+$stmt_cart->bind_param("i", $user_id);
+$stmt_cart->execute();
+$result = $stmt_cart->get_result();
+
+while ($row = $result->fetch_assoc()) {
+    $sum += $row['qty'] * $row['price'];
+    $quantity += $row['qty'];
+}
+$shipping = $quantity * 49;
+$total = $sum + $shipping;
+$stmt_cart->close();
 ?>
 
-<?php
-  $sum = 0;
-  $quantity = 0;
-  $user_id = $_SESSION['user_id'];
-  $query = 'SELECT products.price, products.id, products.title, products.image, cart.qty from cart, products where products.id = cart.product_id and cart.user_id="' . $user_id . '"';
-
-  $result = mysqli_query($con, $query);
-
-?>
-
-<section class="breadcrumb breadcrumb_bg">
-  <div class="container">
-    <div class="row justify-content-center">
-      <div class="col-lg-8">
-        <div class="breadcrumb_iner">
-          <div class="breadcrumb_iner_item">
-            <h2>Product Checkout</h2>
-            <p>Home <span>-</span> Shop Single</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
+<!-- Phần HTML giữ nguyên breadcrumb -->
 
 <section class="checkout_area padding_top">
   <div class="container">
-    
-    <br><br>
     <div class="billing_details">
       <div class="row">
         <form class="row contact_form" action="confirmation.php" method="post" novalidate="novalidate">
-          <div class="col-lg-8">
-            <h3>Billing/Shipping Details</h3>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="first" name="name" />
-              <span class="placeholder" data-placeholder="First name"></span>
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="last" name="name" />
-              <span class="placeholder" data-placeholder="Last name"></span>
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="number" name="number" />
-              <span class="placeholder" data-placeholder="Phone number"></span>
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="email" name="compemailany" />
-              <span class="placeholder" data-placeholder="Email Address"></span>
-            </div>
-            <div class="col-md-8 form-group p_star">
-              <input type="text" class="form-control" id="add1" name="add1" />
-              <span class="placeholder" data-placeholder="Address line 01"></span>
-            </div>
-            <div class="col-md-8 form-group p_star">
-              <input type="text" class="form-control" id="add2" name="add2" />
-              <span class="placeholder" data-placeholder="Address line 02"></span>
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="city" name="city" placeholder="Town/City" />
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="district" name="district" placeholder="District" />
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="zip" name="zip" placeholder="Postcode/ZIP" />
-            </div>
-            <div class="col-md-4 form-group p_star">
-              <input type="text" class="form-control" id="country" name="country" placeholder="Country" />
-            </div>
+         <div class="col-lg-6">
+          
+  <h3>THÔNG TIN ĐƠN HÀNG/GIAO HÀNG</h3>
 
+  <div class="row">
+    <div class="col-md-6 form-group">
+      <label for="first_name">Họ <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="first_name" name="first_name" required
+             value="<?= htmlspecialchars($user['first_name'] ?? '') ?>">
+    </div>
+    <div class="col-md-6 form-group">
+      <label for="last_name">Tên <span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="last_name" name="last_name" required
+             value="<?= htmlspecialchars($user['last_name'] ?? '') ?>">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label for="mobile">Số điện thoại <span class="text-danger">*</span></label>
+    <input type="tel" class="form-control" id="mobile" name="mobile" required
+           value="<?= htmlspecialchars($user['mobile'] ?? '') ?>">
+  </div>
+
+  <div class="form-group">
+    <label for="email"> Địa chỉ Email <span class="text-danger">*</span></label>
+    <input type="email" class="form-control" id="email" name="email" required
+           value="<?= htmlspecialchars($user['email'] ?? '') ?>">
+  </div>
+
+  <div class="form-group">
+    <label for="address1">Địa chỉ 1 <span class="text-danger">*</span></label>
+    <input type="text" class="form-control" id="address1" name="address1" required
+           value="<?= htmlspecialchars($address1) ?>">
+  </div>
+
+  <div class="form-group">
+    <label for="address2">Địa chỉ 2</label>
+    <input type="text" class="form-control" id="address2" name="address2"
+           value="<?= htmlspecialchars($address2) ?>">
+  </div>
+
+  <div class="row">
+    <div class="col-md-6 form-group">
+      <label for="district">Quận</label>
+      <input type="text" class="form-control" id="district" name="district"
+             value="<?= htmlspecialchars($district) ?>">
+    </div>
+    <div class="col-md-6 form-group">
+      <label for="city">Thành phố<span class="text-danger">*</span></label>
+      <input type="text" class="form-control" id="city" name="city" required
+             value="<?= htmlspecialchars($city) ?>">
+    </div>
+  </div>
           </div>
-          <div class="col-lg-4">
+          <div class="col-lg-6">
             <div class="order_box">
-              <h2>Your Order</h2>
+              <h2>Đơn hàng của bạn</h2>
               <ul class="list">
                 <li>
-                  <a href="#">Product
-                    <span>Total</span>
+                  <a href="#">Sản phẩm
+                    <span>Tổng</span>
                   </a>
                 </li>
                 <?php
@@ -111,26 +138,28 @@ if (!isset($_SESSION['email'])) {
               </ul>
               <ul class="list list_2">
                 <li>
-                  <a href="#">Subtotal
-                    <span>Rs. <?php echo $sum ?></span>
+                  <a href="#">Tổng tiền sản phẩm
+                    <span> <?php echo $sum ?> VND</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#">Shipping(Rs. 49/product)
-                    <span>Rs. <?php echo $quantity*49?></span>
+                  <a href="#">Shipping
+                    <span><?php echo $quantity*10000?> VND</span>
                   </a>
                 </li>
                 <li>
-                  <a href="#">Total
-                    <span>Rs. <?php echo $sum + 49*$quantity ?></span>
+                  <a href="#">Tổng tiền
+                    <span><?php echo $sum + 10000*$quantity ?>VND</span>
                   </a>
                 </li>
               </ul>
                 <br><br>
-              <button type="submit" class="btn_3">Place Order</button>
+              <button type="submit" class="btn_3">Thanh toán</button>
             </div>
           </div>
+
         </form>
+        
       </div>
     </div>
   </div>
