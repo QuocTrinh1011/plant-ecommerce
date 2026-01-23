@@ -74,9 +74,9 @@
                                                 '.$name.'
                                             </a>
                                             <div class="dropdown-menu" aria-labelledby="navbarDropdown_3">
-                                                <a class="dropdown-item" href="allorders.php">My Orders</a>
-                                                <a class="dropdown-item" href="tracking.php">tracking</a>
-                                                <a class="dropdown-item" href="scripts/logout_script.php">Logout</a>
+                                                <a class="dropdown-item" href="allorders.php">Đơn hàng của tôi</a>
+                                                <a class="dropdown-item" href="tracking.php">Thông tin cá nhân</a>
+                                                <a class="dropdown-item" href="scripts/logout_script.php">Đăng xuất</a>
                                             </div>
                                         </div>
                                         <div>
