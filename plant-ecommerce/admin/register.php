@@ -28,7 +28,7 @@ if(isset($_SESSION['admin_email'])){
                 </div>
                 <div class="col-md-12">
                     <label for="mobile" class="form-label">Mobile</label>
-                    <input type="number" name="mobile" class="form-control" id="mobile">
+                    <input type="tel" name="mobile" class="form-control" id="mobile">
                 </div>
                 <div class="col-md-12">
                     <label for="eamil" class="form-label">Email</label>
