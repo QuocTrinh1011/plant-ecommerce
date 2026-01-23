@@ -36,8 +36,8 @@ while ($row = mysqli_fetch_array($result)) {
       <div class="col-lg-8">
         <div class="breadcrumb_iner">
           <div class="breadcrumb_iner_item">
-            <h2>Order Confirmation</h2>
-            <p>Home <span>-</span> Order Confirmation</p>
+            <h2>Xác nhận đơn hàng</h2>
+            <p>Home <span>-</span> Xác nhận đơn hàng</p>
           </div>
         </div>
       </div>
@@ -51,7 +51,7 @@ while ($row = mysqli_fetch_array($result)) {
     <div class="row">
       <div class="col-lg-12">
         <div class="confirmation_tittle">
-          <h1><span>Thank you. Your order has been received.</span></h1>
+          <h1><span>Đơn hàng của bạn đã được xác nhận.</span></h1>
         </div>
       </div>
       <!-- <div class="col-lg-6 col-lx-4">
